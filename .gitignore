@@ -1,0 +1,12 @@
+# macOS Finder metadata — created automatically, never useful in a repo
+.DS_Store
+
+# Python cache — generated when server.py runs
+__pycache__/
+*.pyc
+
+# Local environment / secrets — not used yet, but listed now so that if you
+# ever create a .env file (e.g. for Supabase keys), Git ignores it by default
+# and it can never be pushed to a public repo by accident.
+.env
+.env.*

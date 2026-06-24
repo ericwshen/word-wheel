@@ -1,0 +1,529 @@
+/* ---------------------------------------------------------------
+   Word Wheel — NYT-clean styling
+   Mobile-first. Phone is the primary target; layout expands gently
+   on larger screens.
+   --------------------------------------------------------------- */
+
+:root {
+  --bg: #faf8f3;          /* warm off-white, like newsprint */
+  --ink: #1a1a1a;         /* near-black text */
+  --muted: #6b6b6b;       /* secondary text */
+  --line: #1a1a1a;        /* box borders */
+  --soft-line: #cfcabd;   /* inactive dots, key borders */
+  --key-bg: #f0ede5;
+  --key-bg-active: #e3ddc9;
+  /* Shared-letter tints — the warm-cream coloring on boxes that connect
+     two adjacent words. Stored as opaque colors (pre-computed to match
+     what a faint rgba tint over the page background would produce). */
+  --shared-tint: #f3eee3;
+  --shared-tint-focused: #ebe2cf;
+
+  --serif: Georgia, "EB Garamond", "Times New Roman", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--serif);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+  /* `touch-action: manipulation` disables iOS's "double-tap to zoom" gesture
+     globally. Without this, typing the same letter twice in quick succession
+     (e.g. the double L in "yell") triggers a page zoom. */
+  touch-action: manipulation;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh; /* dynamic viewport height — handles iOS URL bar nicely */
+}
+
+/* ---------- Screens ---------- */
+.screen {
+  display: none;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+.screen.visible {
+  display: flex;
+}
+
+/* ---------- Title screen ---------- */
+#title-screen {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.title-content {
+  max-width: 360px;
+}
+
+#title-screen h1 {
+  font-family: var(--serif);
+  font-size: 60px;
+  font-weight: 400;
+  margin: 0 0 24px;
+  letter-spacing: -1.5px;
+  line-height: 1;
+}
+
+#title-screen .tagline {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 18px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 0 0 56px;
+}
+
+.primary-button {
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 0.5px;
+  padding: 14px 56px;
+  background: var(--ink);
+  color: var(--bg);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: transform 0.05s ease;
+}
+
+.primary-button:active {
+  transform: translateY(1px);
+}
+
+/* ---------- Game screen ---------- */
+#game-screen {
+  padding: 14px 16px 0;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  flex: 0 0 auto;
+}
+
+.timer {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.progress-dots {
+  display: flex;
+  gap: 10px;
+}
+
+.progress-dots .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--soft-line);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.progress-dots .dot.active {
+  background: var(--ink);
+  transform: scale(1.2);
+}
+
+/* Small round "?" in the top bar that reopens the how-to-play overlay. */
+.help-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.1s ease;
+}
+
+.help-button:active {
+  background: rgba(26, 26, 26, 0.08);
+}
+
+/* The play-stage is a fixed window between the top bar and the keyboard.
+   It clips anything that slides past its edges, which is how the swipe
+   animation hides the old/new screens as they slide off and on. */
+.play-stage {
+  flex: 1 1 auto;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 0;
+}
+
+.play-area {
+  /* Fills the stage. We animate `transform: translateX(...)` to slide it. */
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 12px 4px 16px;
+  touch-action: none; /* we handle swipes ourselves */
+  /* `will-change` hints the browser to prepare for GPU-accelerated motion,
+     making the slide animation smoother on phones. */
+  will-change: transform;
+}
+
+/* During a swipe animation we clone the current play-area as a "leaving"
+   slide. It's purely visual — disable pointer events so taps fall through. */
+.play-area.is-leaving {
+  pointer-events: none;
+}
+
+/* "#N" indicator above the boxes, showing which clue you're on.
+   Sized to match the letter font-size inside the boxes. */
+.clue-number {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--muted);
+  margin: 0 0 18px;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wrapper around the boxes row. Simple centered container — kept as a
+   separate element from .boxes itself so the spacing below the boxes
+   (margin-bottom) belongs to the row, not the boxes group. */
+.boxes-row {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.boxes {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  max-width: 520px;
+}
+
+.clue {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 22px;
+  line-height: 1.35;
+  max-width: 340px;
+  margin: 0;
+  color: var(--ink);
+}
+
+.box {
+  /* Boxes share the row's available width equally, capped at max-width.
+     For short words (4-5 letters) they sit at the cap; for long words
+     (8-9 letters) they shrink to fit the screen. */
+  flex: 1 1 0;
+  max-width: 48px;
+  min-width: 22px;
+  aspect-ratio: 1 / 1;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  font-family: var(--serif);
+  font-size: 24px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--ink);
+  transition: background 0.1s ease, border-width 0.05s ease;
+}
+
+.box.shared {
+  background: var(--shared-tint);
+}
+
+.box.focused {
+  border-width: 3px;
+}
+
+.box.focused.shared {
+  background: var(--shared-tint-focused);
+}
+
+/* ---------- Keyboard ----------
+   Visual style mirrors iOS / NYT word games: a light-gray strip that runs
+   edge-to-edge across the bottom of the screen, with white rounded keys
+   that have a soft drop shadow. Backspace is a darker gray to distinguish
+   it from letter keys, and lives on the bottom-right of the third row. */
+.keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* Extend past the #game-screen horizontal padding so the strip touches the
+     screen edges. The bottom padding includes the iPhone home-indicator safe
+     area so the keyboard isn't clipped by it. */
+  margin: 0 -16px;
+  padding: 10px 4px calc(10px + env(safe-area-inset-bottom));
+  background: #d1d5db;
+  flex: 0 0 auto;
+}
+
+.kb-row {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  padding: 0 4px;
+}
+
+.kb-key {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 42px;
+  height: 46px;
+  background: #ffffff;
+  border: none;
+  border-radius: 6px;
+  /* The thin 1px-down shadow gives the slight "pressable" lift that iOS keys have. */
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 400;
+  text-transform: uppercase;
+  cursor: pointer;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  padding: 0;
+  transition: background 0.05s ease;
+  touch-action: manipulation;
+}
+
+.kb-key:active {
+  background: #c4c8cf;
+}
+
+/* Backspace key — wider and darker gray, like iOS. */
+.kb-key.wide {
+  flex: 1.5 1 0;
+  max-width: 60px;
+  background: #a6abb4;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+  font-size: 20px;
+}
+
+.kb-key.wide:active {
+  background: #8d9097;
+}
+
+/* ---------- Win screen ---------- */
+#win-screen {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.win-content {
+  max-width: 360px;
+}
+
+#win-screen h1 {
+  font-family: var(--serif);
+  font-size: 52px;
+  font-weight: 400;
+  margin: 0 0 32px;
+  letter-spacing: -1px;
+  line-height: 1.1;
+}
+
+#win-screen .final-time-label {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 16px;
+  color: var(--muted);
+  margin: 0 0 6px;
+  letter-spacing: 0.5px;
+}
+
+#win-screen .final-time {
+  font-family: var(--serif);
+  font-size: 48px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+
+/* ---------- How-to-play overlay ----------
+   Sits on top of whatever screen is underneath. Scrolls vertically if its
+   content overflows. Hidden by default; .visible toggles it on. */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.overlay.visible {
+  display: block;
+}
+
+.help-content {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 36px 24px calc(36px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 28px;
+}
+
+.help-heading {
+  font-family: var(--serif);
+  font-size: 36px;
+  font-weight: 400;
+  letter-spacing: -0.5px;
+  margin: 0 0 4px;
+  text-align: center;
+}
+
+.help-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.help-section h3 {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--muted);
+  margin: 0 0 8px;
+  text-align: left;
+}
+
+.help-section p {
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink);
+  margin: 0;
+}
+
+/* Mini illustration showing two adjacent answers sharing a letter. Reuses
+   the in-game .box / .box.shared styles so the help looks like the game. */
+.help-example {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.help-example-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.help-example-label {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+  color: var(--muted);
+  min-width: 50px;
+  text-align: right;
+}
+
+.help-example-boxes {
+  display: flex;
+  gap: 4px;
+}
+
+/* Shrink the demo boxes down from full game size; they're for illustration. */
+.help-example-boxes .box {
+  width: 30px;
+  height: 30px;
+  min-width: 0;
+  max-width: 30px;
+  font-size: 16px;
+  cursor: default;
+}
+
+/* The Got it button — uses .primary-button for shared base styling. Just
+   give it a top margin so it doesn't crowd the last paragraph. */
+#help-close {
+  margin-top: 8px;
+  align-self: center;
+}
+
+/* ---------- Larger screens (tablet / desktop testing) ---------- */
+@media (min-width: 520px) {
+  .box {
+    max-width: 58px;
+    font-size: 29px;
+  }
+  .kb-key {
+    max-width: 50px;
+    height: 54px;
+    font-size: 24px;
+  }
+  .kb-key.wide {
+    max-width: 72px;
+    font-size: 22px;
+  }
+  .clue {
+    font-size: 26px;
+  }
+  .clue-number {
+    font-size: 29px;
+  }
+}
+
+@media (min-width: 768px) {
+  #game-screen {
+    padding: 24px 24px 10px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+}

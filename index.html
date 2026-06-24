@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Word Wheel</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Title screen -->
+  <section id="title-screen" class="screen visible">
+    <div class="title-content">
+      <h1>Word Wheel</h1>
+      <p class="tagline">Six clues. Six answers.<br>Each one starts where the last one ends.</p>
+      <button id="start-button" class="primary-button" type="button">Start</button>
+    </div>
+  </section>
+
+  <!-- Game screen -->
+  <section id="game-screen" class="screen">
+    <header class="top-bar">
+      <div id="timer" class="timer">00:00</div>
+      <div id="progress-dots" class="progress-dots"></div>
+      <!-- Always-available "?" — reopens the how-to-play overlay. -->
+      <button id="help-button" class="help-button" type="button" aria-label="How to play">?</button>
+    </header>
+
+    <!-- The "stage" is a fixed-size window with overflow hidden. The play-area
+         sits inside it and can slide left/right during transitions. -->
+    <div class="play-stage" id="play-stage">
+      <main class="play-area" id="play-area">
+        <!-- Layout reads top-to-bottom: which clue number we're on, the
+             answer boxes (with chain line running through), then the clue. -->
+        <p id="clue-number" class="clue-number">#1</p>
+        <div class="boxes-row">
+          <div id="boxes" class="boxes"></div>
+        </div>
+        <p id="clue" class="clue"></p>
+      </main>
+    </div>
+
+    <div id="keyboard" class="keyboard"></div>
+  </section>
+
+  <!-- How-to-play overlay. Sits ON TOP of whatever screen is showing — it's a
+       modal, not one of the main screens. Auto-shown on first visit; reopenable
+       any time via the "?" button in the game's top bar. All copy lives here
+       (and only here), so wording tweaks are a single-file edit. -->
+  <section id="help-screen" class="overlay" aria-hidden="true">
+    <div class="help-content">
+      <h2 class="help-heading">How to play</h2>
+
+      <section class="help-section">
+        <h3>The wheel</h3>
+        <p>Six clues. Each answer's last letter is the first letter of the next answer &mdash; and the sixth answer loops back to the first.</p>
+      </section>
+
+      <section class="help-section">
+        <h3>Shared letters</h3>
+        <p>Where two answers meet, they share a letter. Tinted boxes are the shared ones &mdash; type a letter on one side and the other side fills in.</p>
+
+        <!-- Mini illustration: same warm tint as the real shared boxes, so the
+             player sees in the help what they'll see in the game. -->
+        <div class="help-example" aria-hidden="true">
+          <div class="help-example-row">
+            <span class="help-example-label">yell</span>
+            <div class="help-example-boxes">
+              <div class="box">Y</div>
+              <div class="box">E</div>
+              <div class="box">L</div>
+              <div class="box shared">L</div>
+            </div>
+          </div>
+          <div class="help-example-row">
+            <span class="help-example-label">leech</span>
+            <div class="help-example-boxes">
+              <div class="box shared">L</div>
+              <div class="box">E</div>
+              <div class="box">E</div>
+              <div class="box">C</div>
+              <div class="box">H</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="help-section">
+        <h3>No feedback as you play</h3>
+        <p>The game won't tell you whether individual answers are right. It stays quiet until all six are correct &mdash; then your time appears. A clock at the top tracks how long you take. Swipe between clues in any order.</p>
+      </section>
+
+      <button id="help-close" class="primary-button" type="button">Got it</button>
+    </div>
+  </section>
+
+  <!-- Win screen -->
+  <section id="win-screen" class="screen">
+    <div class="win-content">
+      <h1>You solved it!</h1>
+      <p class="final-time-label">Your time</p>
+      <p class="final-time" id="final-time">00:00</p>
+    </div>
+  </section>
+
+  <script src="puzzle.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
