@@ -15,7 +15,11 @@
     <div class="title-content">
       <h1>Word Wheel</h1>
       <p class="tagline">Six clues. Six answers.<br>Each one starts where the last one ends.</p>
-      <button id="start-button" class="primary-button" type="button">Start</button>
+      <!-- Starts disabled and reading "Loading…". The puzzle is fetched from the
+           database as soon as the page opens, and this button switches to
+           "Start" once it has arrived — usually before the player finishes
+           reading the tagline. -->
+      <button id="start-button" class="primary-button" type="button" disabled>Loading&hellip;</button>
     </div>
   </section>
 
@@ -93,6 +97,17 @@
       </section>
 
       <button id="help-close" class="primary-button" type="button">Got it</button>
+    </div>
+  </section>
+
+  <!-- Error screen. Shown only if the puzzle can't be loaded from the database
+       (player is offline, the database is unreachable, or there's no puzzle for
+       today's date). Retry re-attempts the fetch. -->
+  <section id="error-screen" class="screen">
+    <div class="error-content">
+      <h1>Couldn't load today's puzzle</h1>
+      <p class="error-detail" id="error-detail"></p>
+      <button id="retry-button" class="primary-button" type="button">Retry</button>
     </div>
   </section>
 

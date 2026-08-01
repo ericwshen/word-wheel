@@ -109,6 +109,19 @@ body {
   transform: translateY(1px);
 }
 
+/* Used by the Start button while today's puzzle is still being fetched from
+   the database. Reads as "not yet" without shifting the layout. */
+.primary-button:disabled {
+  background: var(--soft-line);
+  border-color: var(--soft-line);
+  color: var(--bg);
+  cursor: default;
+}
+
+.primary-button:disabled:active {
+  transform: none;
+}
+
 /* ---------- Game screen ---------- */
 #game-screen {
   padding: 14px 16px 0;
@@ -387,6 +400,38 @@ body {
   color: var(--ink);
   margin: 0;
   letter-spacing: -0.5px;
+}
+
+/* ---------- Error screen ----------
+   Shown when today's puzzle can't be fetched. Deliberately quiet and in the
+   same voice as the rest of the game — a problem to report, not an alarm. */
+#error-screen {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.error-content {
+  max-width: 360px;
+}
+
+#error-screen h1 {
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 400;
+  margin: 0 0 16px;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+
+#error-screen .error-detail {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 0 0 40px;
 }
 
 /* ---------- How-to-play overlay ----------

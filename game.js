@@ -6,8 +6,12 @@
   'use strict';
 
   // ---------- Puzzle ----------
-  const puzzle = window.PUZZLE;
-  const NUM_WORDS = puzzle.words.length; // expected to be 6
+  // The puzzle now arrives from the database over the network, which takes
+  // time, so these can't be filled in the moment this file loads. They stay
+  // empty until boot() has successfully fetched today's puzzle, and everything
+  // that reads them only runs after that.
+  let puzzle = null;
+  let NUM_WORDS = 0; // expected to be 6
 
   // ---------- Tunable behavior ----------
   // How long (in milliseconds) we pause after the player fills the last empty
@@ -34,7 +38,8 @@
 
   // The player's answers. answers[i] is an array of single-character strings
   // (lowercase), one entry per box of word i. Empty string means "not filled".
-  const answers = puzzle.words.map(w => Array(w.length).fill(''));
+  // Built in boot(), once we know how long each word is.
+  let answers = [];
 
   // Timer state.
   //   elapsedMs       — total milliseconds the player has spent NOT paused.
@@ -77,6 +82,60 @@
   const helpScreen    = document.getElementById('help-screen');
   const helpButton    = document.getElementById('help-button');
   const helpCloseBtn  = document.getElementById('help-close');
+  const errorScreen   = document.getElementById('error-screen');
+  const errorDetailEl = document.getElementById('error-detail');
+  const retryButton   = document.getElementById('retry-button');
+
+  // ---------- Startup ----------
+  // boot() runs the moment the page loads. It asks the database for today's
+  // puzzle and only sets the game up once that has arrived. Meanwhile the title
+  // screen is already on-screen with its Start button showing "Loading…", so
+  // the wait is usually invisible — the player is reading the title while the
+  // request is in flight.
+  //
+  // `async` marks a function that does something slow (here: a network request)
+  // and `await` is where it pauses until the answer comes back. The rest of the
+  // page stays responsive while it waits.
+  let isInitialized = false;
+
+  async function boot() {
+    try {
+      puzzle = await window.loadTodaysPuzzle();
+    } catch (err) {
+      // Anything that went wrong — offline, server error, no puzzle for today —
+      // surfaces here with a readable message from puzzle.js.
+      showLoadError(err);
+      return;
+    }
+
+    NUM_WORDS = puzzle.words.length;
+    answers = puzzle.words.map(w => Array(w.length).fill(''));
+
+    // Only wire up the game once, even if a retry happens to run boot() again.
+    if (!isInitialized) {
+      init();
+      isInitialized = true;
+    }
+
+    showScreen('title');
+    startButton.disabled = false;
+    startButton.textContent = 'Start';
+  }
+
+  function showLoadError(err) {
+    errorDetailEl.textContent = err.message;
+    showScreen('error');
+  }
+
+  // The retry button is wired up outside init(), because a failed load means
+  // init() never ran.
+  retryButton.addEventListener('click', () => {
+    errorDetailEl.textContent = '';
+    showScreen('title');
+    startButton.disabled = true;
+    startButton.textContent = 'Loading…';
+    boot();
+  });
 
   // ---------- Initialization ----------
   function init() {
@@ -141,6 +200,7 @@
     titleScreen.classList.toggle('visible', name === 'title');
     gameScreen.classList.toggle('visible', name === 'game');
     winScreen.classList.toggle('visible', name === 'win');
+    errorScreen.classList.toggle('visible', name === 'error');
   }
 
   function startGame() {
@@ -527,5 +587,6 @@
   }
 
   // ---------- Go ----------
-  init();
+  // Fetch today's puzzle, then set the game up.
+  boot();
 })();
